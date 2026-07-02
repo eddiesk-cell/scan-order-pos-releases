@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ScanOrder POS — QR dine-in ordering for your restaurant</title>
+  <meta name="description" content="Customers scan the table QR, order, and pay by bank QR. Kitchen display, cashier and admin included. Free for 3 months — refer a friend and you both get an extra month.">
+  <style>
+    :root{--primary:#d23b2e;--ink:#1c2126;--muted:#6b7280;--bg:#f6f7f9;--card:#fff;--ok:#2e9e5b;--radius:12px}
+    *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+    .wrap{max-width:900px;margin:0 auto;padding:24px}
+    header.hero{background:linear-gradient(160deg,var(--primary),#a32017);color:#fff;padding:56px 24px;text-align:center}
+    .hero h1{margin:0 0 8px;font-size:2.2rem}.hero p{margin:0 auto;max-width:560px;opacity:.95}
+    .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+    .btn{display:inline-block;background:#fff;color:var(--primary);font-weight:600;padding:14px 22px;border-radius:var(--radius);text-decoration:none;border:0;font-size:1rem;cursor:pointer}
+    .btn.secondary{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.5)}
+    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:32px 0}
+    .card{background:var(--card);border-radius:var(--radius);padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+    .card h3{margin:0 0 6px}.muted{color:var(--muted)}
+    .pill{display:inline-block;background:#fdecea;color:var(--primary);border-radius:999px;padding:2px 12px;font-size:.85rem;font-weight:600}
+    form{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    input{flex:1;min-width:200px;padding:12px;border:1px solid #ddd;border-radius:8px;font-size:1rem}
+    .btn.solid{background:var(--primary);color:#fff}
+    .result{margin-top:12px;padding:12px;border-radius:8px;background:#eefaf1;color:#14532d;display:none;word-break:break-all}
+    .result.err{background:#fdecea;color:#7f1d1d}
+    footer{padding:32px 24px;text-align:center;color:var(--muted);font-size:.9rem}
+    .ref{font-size:1.3rem;font-weight:700;letter-spacing:.06em}
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <h1>ScanOrder POS</h1>
+    <p>Your customers scan the table QR, order from their phone, and pay by bank QR —
+       the kitchen sees it the moment payment is confirmed. Kitchen display, cashier and admin included.</p>
+    <div class="btns">
+      <a class="btn" id="dl-mac" href="https://github.com/eddiesk-cell/scan-order-pos-releases/releases/latest">Download for Mac</a>
+      <a class="btn" id="dl-win" href="https://github.com/eddiesk-cell/scan-order-pos-releases/releases/latest">Download for Windows</a>
+      <a class="btn secondary" href="https://github.com/eddiesk-cell/scan-order-pos-releases/releases/latest">All downloads</a>
+    </div>
+    <p style="margin-top:14px"><span class="pill">Free for 3 months</span> &nbsp;then refer a friend — <strong>you both get +1 month free</strong></p>
+  </header>
+
+  <main class="wrap">
+    <section class="cards">
+      <div class="card"><h3>📱 Order at the table</h3><p class="muted">Guests scan the QR on their table — menu, options, cart, extra rounds. No app install for customers.</p></div>
+      <div class="card"><h3>🏦 Pay before the kitchen fires</h3><p class="muted">BCEL One / bank-QR payment, verified before the order reaches the kitchen. Cash and pay-after modes included.</p></div>
+      <div class="card"><h3>🍳 Kitchen display</h3><p class="muted">Live ticket board with aging colors. Cashier floor view, receipts, daily reports.</p></div>
+      <div class="card"><h3>🔄 Always up to date</h3><p class="muted">The app checks for updates automatically and tells you when a new version is ready.</p></div>
+    </section>
+
+    <section class="card" id="signup-card">
+      <h2>Start your free 3 months</h2>
+      <p class="muted">Sign up with your email. Have a referral code? Enter it and you BOTH get an extra month.</p>
+      <form id="signup-form">
+        <input type="email" id="su-email" placeholder="you@restaurant.com" required>
+        <input type="text" id="su-ref" placeholder="Referral code (optional)">
+        <button class="btn solid" type="submit">Get my license</button>
+      </form>
+      <div class="result" id="su-result"></div>
+      <p class="muted" id="signup-offline" style="display:none">The sign-up service is coming online soon — the download above works today, and your 3-month trial starts automatically on first launch.</p>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+      <h2>Already signed up?</h2>
+      <p class="muted">Check your months, get your referral code, or re-issue your license key.</p>
+      <form id="status-form">
+        <input type="email" id="st-email" placeholder="you@restaurant.com" required>
+        <button class="btn solid" type="submit">Check my account</button>
+      </form>
+      <div class="result" id="st-result"></div>
+    </section>
+  </main>
+
+  <footer>ScanOrder POS · updates are delivered automatically to installed apps</footer>
+
+  <script>
+    // License API — set this to your hosted licensing/server.js URL to go live.
+    var LICENSE_API = '';
+
+    // Point the download buttons straight at the newest installers.
+    fetch('https://api.github.com/repos/eddiesk-cell/scan-order-pos-releases/releases/latest')
+      .then(function (r) { return r.json(); })
+      .then(function (rel) {
+        var assets = rel.assets || [];
+        function link(id, match) {
+          var a = assets.find(function (x) { return match.test(x.name); });
+          if (a) document.getElementById(id).href = a.browser_download_url;
+        }
+        link('dl-mac', /arm64\.dmg$/);
+        link('dl-win', /\.exe$/);
+      }).catch(function () { /* fall back to the releases page links */ });
+
+    function show(el, msg, isErr) {
+      el.textContent = '';
+      el.innerHTML = msg;
+      el.className = 'result' + (isErr ? ' err' : '');
+      el.style.display = 'block';
+    }
+
+    function apiUnavailable() {
+      document.getElementById('signup-form').style.display = 'none';
+      document.getElementById('signup-offline').style.display = 'block';
+    }
+    if (!LICENSE_API) apiUnavailable();
+
+    document.getElementById('signup-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var out = document.getElementById('su-result');
+      fetch(LICENSE_API + '/api/signup', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: document.getElementById('su-email').value, referral_code: document.getElementById('su-ref').value })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j.ok) return show(out, j.error.message, true);
+        show(out, 'Welcome! Your referral code: <span class="ref">' + j.data.referral_code + '</span><br>' +
+          'Share it — every friend who installs gives you BOTH +1 month.<br>Trial until ' + j.data.expires_at.slice(0, 10) + '.');
+      }).catch(function () { show(out, 'Could not reach the sign-up service. Try again later.', true); });
+    });
+
+    document.getElementById('status-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var out = document.getElementById('st-result');
+      if (!LICENSE_API) return show(out, 'Account service is coming online soon.', true);
+      fetch(LICENSE_API + '/api/status?email=' + encodeURIComponent(document.getElementById('st-email').value))
+        .then(function (r) { return r.json(); }).then(function (j) {
+          if (!j.ok) return show(out, j.error.message, true);
+          var d = j.data;
+          show(out, 'Referral code: <span class="ref">' + d.referral_code + '</span> · earned ' + d.bonus_months + '/' + d.bonus_cap +
+            ' months from ' + d.referred_count + ' referral(s)<br>Licensed until ' + d.expires_at.slice(0, 10) + '.');
+        }).catch(function () { show(out, 'Could not reach the account service.', true); });
+    });
+  </script>
+</body>
+</html>
